@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Контрпример — тренажёр по матанализу</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #f4f2e9;
+    --panel: #fffefa;
+    --ink: #142e2b;
+    --quiet: #4f615c;
+    --line: #d8ded3;
+    --mint: #dceee4;
+    --rust: #9f3c24;
+    --warm: #fae8dc;
+    font: 16px/1.55 system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); background: var(--paper); }
+  .wrap { max-width: 880px; margin: auto; padding: 0 24px 36px; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    border-bottom: 1px solid var(--line); padding: 23px 0; margin-bottom: 37px;
+  }
+  .brand { font-weight: 750; letter-spacing: -.03em; font-size: 1.15rem; }
+  .brand::before { content: "⊢"; display: inline-grid; place-items: center; width: 32px; height: 32px;
+    margin-right: 10px; border-radius: 9px; background: var(--ink); color: white; }
+  .course, .muted { color: var(--quiet); }
+  .course { font-size: .85rem; text-align: right; }
+  [hidden] { display: none !important; }
+  .card { border: 1px solid var(--line); border-radius: 22px; background: var(--panel);
+    padding: clamp(22px, 5vw, 50px); box-shadow: 0 12px 32px #172e2710; }
+  .start { display: grid; grid-template-columns: 1fr .62fr; align-items: center; gap: 30px; }
+  .topic { margin: 0 0 10px; font-weight: 720; font-size: .82rem; color: var(--quiet); }
+  h1 { font-family: Georgia, serif; font-weight: 500; font-size: clamp(2rem, 6vw, 3.65rem);
+    line-height: 1.04; letter-spacing: -.045em; margin: 0 0 18px; }
+  p { margin: 0 0 18px; }
+  .start .lead { max-width: 36ch; }
+  .hero { border-radius: 16px; padding: 18px; background: var(--mint); margin: 0; text-align: center; }
+  canvas { width: 100%; height: auto; display: block; }
+  figcaption { font: 1rem Georgia, serif; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 1px solid transparent;
+    padding: .62rem .94rem; border-radius: 9px; font-weight: 650; }
+  button:focus-visible { outline: 3px solid #287760; outline-offset: 3px; }
+  button:disabled { opacity: .48; cursor: default; }
+  .primary { color: white; background: var(--ink); }
+  .primary:hover:not(:disabled) { background: #20564d; }
+  .secondary { background: transparent; border-color: var(--line); }
+  .secondary:hover:not(:disabled), .token:hover:not(:disabled) { background: var(--mint); }
+  .actions, .tokens, .formula { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .actions { margin-top: 24px; }
+  .formula { min-height: 66px; border: 1px dashed #a7b9ad; border-radius: 13px;
+    padding: 10px; margin-bottom: 15px; background: #f7faf6; }
+  .formula span, .math, .token { font-family: Georgia, serif; }
+  .formula .part, .token { border: 1px solid var(--line); padding: .28rem .65rem; border-radius: 7px; background: white; }
+  .token { font-size: 1.1rem; font-weight: 500; }
+  .answer { padding: 15px 17px; border-radius: 12px; background: var(--mint); margin: 18px 0 0; }
+  .answer p { margin: 0; }
+  .answer .math { font-size: 1.16rem; overflow-wrap: anywhere; }
+  .example { background: var(--warm); border-radius: 14px; padding: 15px;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .85fr); gap: 14px; align-items: center; }
+  .example h2 { color: var(--rust); font-size: 1.05rem; margin: 0 0 8px; }
+  .example p { margin: 0 0 7px; }
+  .example p:last-child { margin-bottom: 0; }
+  .example figure { margin: 0; border-radius: 9px; background: #fffefa; overflow: hidden; }
+  .submitted { overflow-wrap: anywhere; }
+  @media (max-width: 600px) {
+    .wrap { padding: 0 13px 26px; }
+    header { margin-bottom: 20px; padding: 15px 0; }
+    .start, .example { grid-template-columns: 1fr; }
+    .hero { max-width: 230px; }
+    .example figure { max-width: 290px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><span class="brand">Контрпример</span><span class="course">Математический анализ</span></header>
+  <main>
+    <section class="card start" id="start" aria-labelledby="start-title">
+      <div>
+        <p class="topic">Предел функции по Коши</p>
+        <h1 id="start-title" tabindex="-1">Соберите определение предела</h1>
+        <p class="lead muted">Выберите части формулы. Если в ней типичная ошибка, тренажёр покажет, где она ломается на числах.</p>
+        <button class="primary" id="begin">Начать карточку</button>
+      </div>
+      <figure class="hero">
+        <canvas id="hero-plot" width="320" height="195" role="img" aria-label="График функции f(x) = x"></canvas>
+        <figcaption>f(x) = x</figcaption>
+      </figure>
+    </section>
+    <section class="card" id="exercise" aria-labelledby="exercise-title" hidden>
+      <p class="topic">Карточка · предел функции</p>
+      <h1 id="exercise-title" tabindex="-1">Соберите формулу</h1>
+      <p>Число <i>L</i> — предел <i>f(x)</i> при <i>x → a</i>, если…</p>
+      <div class="formula" id="formula" aria-live="polite" aria-label="Собранная формула"></div>
+      <div class="tokens" id="tokens" role="group" aria-label="Части формулы"></div>
+      <div class="actions">
+        <button class="primary" id="check" disabled>Проверить</button>
+        <button class="secondary" id="undo" disabled>Убрать последний</button>
+      </div>
+    </section>
+    <section class="card" id="feedback" aria-labelledby="feedback-title" hidden>
+      <p class="topic">Разбор ответа</p>
+      <h1 id="feedback-title" tabindex="-1"></h1>
+      <p class="submitted"><strong>Ваш ответ</strong><br><span class="math" id="submitted"></span></p>
+      <p id="explanation"></p>
+      <div class="example" id="example" hidden>
+        <div>
+          <h2>Контрпример</h2>
+          <p id="counterexample"></p>
+          <p id="calculation"></p>
+        </div>
+        <figure><canvas id="example-plot" width="320" height="195" role="img"></canvas></figure>
+      </div>
+      <div class="answer">
+        <p><strong>Определение</strong><br><span class="math" id="definition"></span></p>
+      </div>
+      <div class="actions">
+        <button class="primary" id="retry">Собрать заново</button>
+        <button class="secondary" id="finish">К итогу</button>
+      </div>
+    </section>
+    <section class="card" id="summary" aria-labelledby="summary-title" hidden>
+      <p class="topic">Итог карточки</p>
+      <h1 id="summary-title" tabindex="-1">Карточка завершена</h1>
+      <p id="summary-text"></p>
+      <button class="primary" id="restart">На главный экран</button>
+    </section>
+  </main>
+</div>
+<script>
+  const tokens = {
+    epsilon: '∀ε > 0',
+    delta: '∃δ > 0',
+    allX: '∀x',
+    existsX: '∃x',
+    punctured: '0 < |x − a| < δ',
+    full: '|x − a| < δ',
+    implies: '⇒',
+    error: '|f(x) − L| < ε'
+  };
+  const correct = ['epsilon', 'delta', 'allX', 'punctured', 'implies', 'error'];
+  const wrongOrder = ['delta', 'epsilon', 'allX', 'punctured', 'implies', 'error'];
+  const includesPoint = ['epsilon', 'delta', 'allX', 'full', 'implies', 'error'];
+  const byId = id => document.getElementById(id);
+  const selected = [];
+  const attempts = [];
+  const tokenButtons = new Map();
+  const format = number => number.toLocaleString('ru-RU');
+  const formulaText = parts => parts.map(part => tokens[part]).join('  ');
+  const matches = (parts, answer) => parts.every((part, index) => part === answer[index]);
+  byId('definition').textContent = formulaText(correct);
+
+  function show(id) {
+    for (const section of document.querySelectorAll('main > section')) {
+      section.hidden = section.id !== id;
+    }
+    byId(id + '-title').focus();
+  }
+
+  function renderFormula() {
+    byId('formula').replaceChildren();
+    if (selected.length === 0) {
+      byId('formula').textContent = 'Нажмите на фрагменты в нужном порядке';
+    }
+    for (const part of selected) {
+      const span = document.createElement('span');
+      span.className = 'part';
+      span.textContent = tokens[part];
+      byId('formula').append(span);
+    }
+    const complete = selected.length === correct.length;
+    for (const [part, button] of tokenButtons) {
+      button.disabled = complete || selected.includes(part);
+    }
+    byId('check').disabled = !complete;
+    byId('undo').disabled = selected.length === 0;
+  }
+
+  for (const part of Object.keys(tokens)) {
+    const button = document.createElement('button');
+    button.className = 'token';
+    button.textContent = tokens[part];
+    button.addEventListener('click', () => {
+      selected.push(part);
+      renderFormula();
+      let next = button.nextElementSibling;
+      while (next?.disabled) next = next.nextElementSibling;
+      (next || byId('tokens').querySelector('button:not(:disabled)') || byId('check')).focus();
+    });
+    tokenButtons.set(part, button);
+    byId('tokens').append(button);
+  }
+
+  function startAttempt() {
+    selected.length = 0;
+    renderFormula();
+    show('exercise');
+  }
+
+  function assess() {
+    if (matches(selected, correct)) {
+      return {
+        title: 'Верно',
+        text: 'Сначала задаём точность ε, затем выбираем подходящее δ. Точку x = a исключаем из условия.',
+        success: true
+      };
+    }
+    if (matches(selected, wrongOrder)) {
+      const delta = 1;
+      const x = delta / 2;
+      const epsilon = delta / 4;
+      const deviation = Math.abs(x);
+      const verified = 0 < x && x < delta && deviation >= epsilon;
+      return {
+        title: 'Перепутан порядок кванторов',
+        text: 'Вы выбрали одно δ для всех ε. Для f(x) = x при a = L = 0 любое фиксированное δ ломается на x = δ/2 и ε = δ/4.',
+        example: verified && {
+          kind: 'order',
+          x, delta, epsilon,
+          text: 'Числовая проверка при δ = ' + format(delta) + '.',
+          calculation: '0 < |x| = ' + format(x) + ' < ' + format(delta) +
+            ', но |f(x)| = ' + format(deviation) + ' ≥ ' + format(epsilon) + ' = ε.'
+        }
+      };
+    }
+    if (matches(selected, includesPoint)) {
+      const x = 0;
+      const delta = 1;
+      const epsilon = 0.5;
+      const f = value => value === 0 ? 1 : 0;
+      const deviation = Math.abs(f(x));
+      const verified = Math.abs(x) < delta && deviation >= epsilon;
+      return {
+        title: 'В условие попала точка a',
+        text: 'Пусть f(x) = 0 при x ≠ 0 и f(0) = 1. Предел при x → 0 равен 0, но значение в самой точке равно 1.',
+        example: verified && {
+          kind: 'point',
+          x, delta, epsilon,
+          text: 'Возьмём x = a = 0, δ = ' + format(delta) + ' и ε = ' + format(epsilon) + '.',
+          calculation: '|x − a| = ' + format(Math.abs(x)) + ' < ' + format(delta) +
+            ', но |f(x) − L| = ' + format(deviation) + ' ≥ ' + format(epsilon) + ' = ε.'
+        }
+      };
+    }
+    return {
+      title: 'Этот вариант не распознан',
+      text: 'Для этой комбинации фрагментов пока нет разбора. Сверьтесь с определением и попробуйте ещё раз.'
+    };
+  }
+
+  function drawPlot(canvas, example = {}) {
+    const ctx = canvas.getContext('2d');
+    const toX = x => 160 + x * 104;
+    const toY = y => 99 - y * 73;
+    function line(x1, y1, x2, y2, color, width = 1) {
+      ctx.beginPath();
+      ctx.moveTo(toX(x1), toY(y1));
+      ctx.lineTo(toX(x2), toY(y2));
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.stroke();
+    }
+    function dot(x, y, fill, stroke = fill) {
+      ctx.beginPath();
+      ctx.arc(toX(x), toY(y), 5.5, 0, 2 * Math.PI);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+    }
+    ctx.clearRect(0, 0, 320, 195);
+    if (example.kind === 'order') {
+      ctx.fillStyle = '#fae8dc';
+      ctx.fillRect(toX(-example.delta), toY(example.epsilon),
+        toX(example.delta) - toX(-example.delta), toY(-example.epsilon) - toY(example.epsilon));
+    }
+    line(-1.42, 0, 1.42, 0, '#627c72');
+    line(0, -1.17, 0, 1.17, '#627c72');
+    ctx.font = '16px Georgia';
+    ctx.fillStyle = '#305348';
+    ctx.fillText('x', 300, 119);
+    ctx.fillText('y', 170, 19);
+    if (example.kind === 'point') {
+      line(-1.27, 0, 1.27, 0, '#246b58', 3);
+      dot(0, 0, '#fffefa', '#246b58');
+      dot(0, 1, '#9f3c24');
+      return;
+    }
+    line(-1.12, -1.12, 1.12, 1.12, '#246b58', 3);
+    if (example.kind === 'order') {
+      line(example.x, 0, example.x, example.x, '#9f3c24', 1.5);
+      dot(example.x, example.x, '#9f3c24');
+    } else {
+      dot(0, 0, '#246b58');
+    }
+  }
+
+  byId('begin').addEventListener('click', startAttempt);
+  byId('retry').addEventListener('click', startAttempt);
+  byId('undo').addEventListener('click', () => {
+    const last = selected.pop();
+    renderFormula();
+    tokenButtons.get(last).focus();
+  });
+  byId('check').addEventListener('click', () => {
+    const result = assess();
+    attempts.push(result);
+    byId('feedback-title').textContent = result.title;
+    byId('submitted').textContent = formulaText(selected);
+    byId('explanation').textContent = result.text;
+    byId('example').hidden = !result.example;
+    if (result.example) {
+      byId('counterexample').textContent = result.example.text;
+      byId('calculation').textContent = result.example.calculation;
+      const plot = byId('example-plot');
+      plot.setAttribute('aria-label', result.example.kind === 'order'
+        ? 'График f(x) = x. Точка x = 0,5 даёт отклонение больше ε.'
+        : 'График функции. При x = 0 значение равно 1, в остальных точках равно 0.');
+      drawPlot(plot, result.example);
+    }
+    show('feedback');
+  });
+  byId('finish').addEventListener('click', () => {
+    const last = attempts.at(-1);
+    byId('summary-text').textContent = 'Попыток: ' + attempts.length + '. ' +
+      (last.success ? 'Последняя формула верна.' : 'Последний ответ: ' + last.title.toLowerCase() + '.');
+    show('summary');
+  });
+  byId('restart').addEventListener('click', () => {
+    attempts.length = 0;
+    show('start');
+  });
+
+  renderFormula();
+  drawPlot(byId('hero-plot'));
+</script>
+</body>
+</html>
